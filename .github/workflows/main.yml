@@ -1,10 +1,24 @@
 name: CI
 on: push
-
+env:
+  CHECK_LABEL: training
 jobs:
   check:
     runs-on: ubuntu-26.04
     steps:
+      - name: Show workflow values
+        run: |
+          echo "$CHECK_LABEL"
+          echo "$GITHUB_WORKFLOW"
+
+      - name: Show step value
+        env:
+          CHECK_LABEL: local-step
+        run: echo "$CHECK_LABEL"
+
+      - name: Show workflow value again
+        run: echo "$CHECK_LABEL"
+
       - uses: actions/checkout@v7.0.1
       - uses: jdx/mise-action@v5.2.10
         with:
