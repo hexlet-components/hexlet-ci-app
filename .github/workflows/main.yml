@@ -31,6 +31,9 @@ jobs:
         run: mise run setup
       - name: Test
         run: mise run test
+      - name: Explain failure
+        if: ${{ failure() }}
+        run: echo 'A check failed. Open the first failed step and inspect its log.'
 
   verify:
     name: CI result
