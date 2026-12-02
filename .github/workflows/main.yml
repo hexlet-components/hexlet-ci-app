@@ -61,22 +61,3 @@ jobs:
       - name: Show workflow value again
         run: printf '%s\n' "$CHECK_LABEL"
 
-  training_secret:  
-    runs-on: ubuntu-26.04
-    steps:
-    - name: Check training secret
-      if: ${{ github.event_name == 'workflow_dispatch' }}
-      env:
-        TRAINING_SECRET: ${{ secrets.TRAINING_SECRET }}
-      run: |
-        test -n "$TRAINING_SECRET"
-        echo 'Training secret is available'
-    - name: Read repository information
-      env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: gh api "repos/$GITHUB_REPOSITORY" --jq .full_name
-    - name: Show pull request title
-      if: ${{ github.event_name == 'pull_request' }}
-      env:
-        PR_TITLE: ${{ github.event.pull_request.title }}
-      run: printf '%s\n' "$PR_TITLE"
