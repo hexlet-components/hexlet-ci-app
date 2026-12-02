@@ -11,6 +11,7 @@ workflows:
     '.github/workflows/main.yml':
         - 'actions/checkout@v7.0.1'
         - 'jdx/mise-action@v5.4.0'
+        - 'jdx/mise-action@v5.5.0'
     '.github/workflows/pr-title.yml':
         - 'amannn/action-semantic-pull-request@v6.1.2'
 dependencies:
@@ -32,5 +33,10 @@ dependencies:
     'jdx/mise-action@v5.4.0':
         ref: 'v5.4.0'
         commit: 'sha1-3277a0f272901982804abc53abd93520db809be4'
+        owner_id: 216188
+        repo_id: 738284564
+    'jdx/mise-action@v5.5.0':
+        ref: 'v5.5.0'
+        commit: 'sha1-7e2b3c3d1450331892809a84e22e30e3f52c1e92'
         owner_id: 216188
         repo_id: 738284564
