@@ -1,16 +1,21 @@
 name: CI
-on: push
-jobs:
-  check:
-    runs-on: ubuntu-26.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-      - name: Setup mise
-        uses: jdx/mise-action@v2
-      - name: Setup
-        run: mise run setup
-      - name: Lint
-        run: mise run lint
-      - name: Test
-        run: mise run test
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    jobs:
+      check:
+        runs-on: ubuntu-26.04
+        steps:
+          - name: Checkout
+            uses: actions/checkout@v7.0.1
+          - name: Setup mise
+            uses: jdx/mise-action@v2.4.4
+          - name: Setup
+            run: mise run setup
+          - name: Lint
+            run: mise run lint
+          - name: Test
+            run: mise run test
