@@ -5,6 +5,8 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+env:
+  CHECK_LABEL: training
 jobs:
   lint:
     runs-on: ubuntu-26.04
@@ -37,33 +39,19 @@ jobs:
     steps:
       - run: echo 'All checks passed'
 
-  parallel-demo:
+  inspect:
     runs-on: ubuntu-26.04
+    env:
+      DEBUG: "1"
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: jdx/mise-action@v5.5.0
-      - run: mise run setup
-      - name: Test
-        id: tests
-        background: true
-        run: mise run test
-      - name: Lint
-        run: mise run lint
-      - name: Wait for tests
-        wait: tests
-
-  server-demo:
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: jdx/mise-action@v5.5.0
-      - name: Start demo server
-        id: server
-        background: true
-        run: mise run serve-demo
-      - name: Wait for readiness
-        run: curl --fail --retry 60 --retry-connrefused --retry-delay 1 --max-time 2 --retry-max-time 120 http://127.0.0.1:3000/
-      - name: Check response
-        run: test "$(curl --fail --silent http://127.0.0.1:3000/)" = ready
-      - name: Stop demo server
-        cancel: server
+      - name: Show workflow values
+        run: |
+          printf '%s\n' "$CHECK_LABEL"
+          printf '%s\n' "$GITHUB_WORKFLOW"
+          printf '%s\n' "$DEBUG"
+      - name: Show step value
+        env:
+          CHECK_LABEL: ${{ vars.CI_LABEL || 'training' }}
+        run: printf '%s\n' "$CHECK_LABEL"
+      - name: Show workflow value again
+        run: printf '%s\n' "$CHECK_LABEL"
