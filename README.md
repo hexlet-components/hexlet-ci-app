@@ -1,5 +1,5 @@
 # Example app for CI Hexlet course
-
+Ahmedov(SA)
 Starting boilerplate of [Strapi](https://strapi.io/) application
 
 ## Зачем это нужно
@@ -44,3 +44,5 @@ mise run lint
 [![Hexlet Ltd. logo](https://raw.githubusercontent.com/Hexlet/assets/master/images/hexlet_logo128.png)](https://hexlet.io/?utm_source=github&utm_medium=link&utm_campaign=hexlet-ci-app)
 
 This repository is created and maintained by the team and the community of Hexlet, an educational project. [Read more about Hexlet](https://hexlet.io/?utm_source=github&utm_medium=link&utm_campaign=hexlet-ci-app).
+
+111
