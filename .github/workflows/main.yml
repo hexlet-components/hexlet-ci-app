@@ -1,28 +1,44 @@
 name: CI
+
 on:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+
 jobs:
-  check:
+  lint:
     runs-on: ubuntu-26.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-
-      - name: Setup mise
-        uses: jdx/mise-action@v5.5.0
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
         with:
           install: true
           cache: true
-
       - name: Setup dependencies
         run: mise run setup
-
       - name: Lint
         run: mise run lint
 
+  test:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+        with:
+          install: true
+          cache: true
+      - name: Setup dependencies
+        run: mise run setup
+      - name: Fake error    # <--- Временная ошибка здесь
+        run: exit 1         # <--- Временная ошибка здесь
       - name: Test
         run: mise run test
+
+  verify:
+    name: CI result
+    runs-on: ubuntu-26.04
+    needs: [lint, test]
+    steps:
+      - run: echo "All checks passed"
