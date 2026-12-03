@@ -6,8 +6,8 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
         - name: Checkout
-          uses: actions/checkout@v7
-        - uses: jdx/mise-action@v5
+          uses: actions/checkout@v7.0.1
+        - uses: jdx/mise-action@v5.5.0
           with:
             install: true
         - name: Setup
