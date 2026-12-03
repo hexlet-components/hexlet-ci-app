@@ -6,7 +6,7 @@ on:
     branches: [main]
   workflow_dispatch:
 jobs:
-  check:
+  parallel-demo:
     runs-on: ubuntu-26.04
     steps:
       - name: Checkout
@@ -15,7 +15,10 @@ jobs:
         uses: jdx/mise-action@v2.4.4
       - name: Setup
         run: mise run setup
-      - name: Lint
-        run: mise run lint
-      - name: Test
-        run: mise run test
+      - parallel:
+          - name: Lint
+            run: mise run lint
+          - name: Test
+            run: mise run test
+      - name: Checks completed
+        run: echo 'Both checks passed'
