@@ -31,8 +31,6 @@ jobs:
           cache: true
       - name: Setup dependencies
         run: mise run setup
-      - name: Fake error    # <--- Временная ошибка здесь
-        run: exit 1         # <--- Временная ошибка здесь
       - name: Test
         run: mise run test
 
