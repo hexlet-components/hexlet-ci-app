@@ -1,6 +1,8 @@
 # Example app for CI Hexlet course
 This is My Fork(Sk)
 
+Test CI training
+
 Starting boilerplate of [Strapi](https://strapi.io/) application
 
 ## Зачем это нужно
