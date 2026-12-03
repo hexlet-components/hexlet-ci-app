@@ -7,4 +7,4 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
       - name: List files
-        run: ls -laы
+        run: ls -la
