@@ -9,11 +9,16 @@ workflows:
     '.github/workflows/close-student-pr.yml': []
     '.github/workflows/dependabot-automerge.yml': []
     '.github/workflows/main.yml':
-        - 'actions/checkout@v7.0.1'
-        - 'jdx/mise-action@v5.5.0'
+        - 'actions/checkout@v4.4.0'
+        - 'jdx/mise-action@v2.4.4'
     '.github/workflows/pr-title.yml':
         - 'amannn/action-semantic-pull-request@v6.1.2'
 dependencies:
+    'actions/checkout@v4.4.0':
+        ref: 'v4.4.0'
+        commit: 'sha1-11d5960a326750d5838078e36cf38b85af677262'
+        owner_id: 44036562
+        repo_id: 197814629
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
@@ -24,13 +29,13 @@ dependencies:
         commit: 'sha1-2252a14e810aa9b85c2d560bd7070c802206ecf6'
         owner_id: 4038316
         repo_id: 220418983
+    'jdx/mise-action@v2.4.4':
+        ref: 'v2.4.4'
+        commit: 'sha1-c37c93293d6b742fc901e1406b8f764f6fb19dac'
+        owner_id: 216188
+        repo_id: 738284564
     'jdx/mise-action@v5.2.9':
         ref: 'v5.2.9'
         commit: 'sha1-236a21c3b91f5db6d4e174b348674a0f0caac06d'
-        owner_id: 216188
-        repo_id: 738284564
-    'jdx/mise-action@v5.5.0':
-        ref: 'v5.5.0'
-        commit: 'sha1-7e2b3c3d1450331892809a84e22e30e3f52c1e92'
         owner_id: 216188
         repo_id: 738284564
