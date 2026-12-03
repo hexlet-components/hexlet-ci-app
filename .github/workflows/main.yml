@@ -3,8 +3,6 @@ name: CI
 on:
   push:
     branches: [main]
-    paths:
-      - 'src/**'
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -23,4 +21,3 @@ jobs:
         run: mise run lint
       - name: Test
         run: mise run test
-        
