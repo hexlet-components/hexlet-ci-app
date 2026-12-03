@@ -8,7 +8,9 @@ workflows:
         - 'jdx/mise-action@v5.2.9'
     '.github/workflows/close-student-pr.yml': []
     '.github/workflows/dependabot-automerge.yml': []
-    '.github/workflows/main.yml': []
+    '.github/workflows/main.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'jdx/mise-action@v5.2.9'
     '.github/workflows/pr-title.yml':
         - 'amannn/action-semantic-pull-request@v6.1.2'
 dependencies:
