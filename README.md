@@ -1,4 +1,4 @@
-CI training
+CI training1
 =======
 # Example app for CI Hexlet courses
 
