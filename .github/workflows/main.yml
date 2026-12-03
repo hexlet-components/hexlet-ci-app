@@ -40,3 +40,18 @@ jobs:
     steps:
       - name: Final check
         run: echo "All checks passed"
+
+  parallel-demo:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: Setup mise
+        uses: jdx/mise-action@v2.4.4
+      - name: Run setup
+        run: mise run setup
+      - parallel:
+          - name: Run lint
+            run: mise run lint
+          - name: Run tests
+            run: mise run test
