@@ -18,11 +18,9 @@ jobs:
           install: true
           cache: true
 
-      - name: Setup dependencies
-        run: mise run setup
-
-      - name: Lint
-        run: mise run lint
-
-      - name: Test
-        run: mise run test
+   - name: Setup dependencies
+     run: mise run setup
+   - name: Fake error  # <--- ДОБАВИТЬ ЭТИ ДВЕ СТРОКИ
+     run: exit 1
+   - name: Test
+     run: mise run test
