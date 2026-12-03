@@ -37,6 +37,14 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: jdx/mise-action@v5.5.0
       - run: mise run setup
-      - parallel:
-          - run: mise run lint
-          - run: mise run test
+      - name: Run tests in background
+        id: tests
+        run: mise run test
+        background: true
+      - name: Run linter
+        run: mise run lint
+      - name: Wait for tests
+        wait: tests
+
+
+
