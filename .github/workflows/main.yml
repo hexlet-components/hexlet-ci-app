@@ -30,6 +30,8 @@ jobs:
         uses: jdx/mise-action@v2.4.4
       - name: Run setup
         run: mise run setup
+      - name: Simulate failure
+        run: exit 1
       - name: Run tests
         run: mise run test
 
