@@ -11,12 +11,8 @@ jobs:
   lint:
     runs-on: ubuntu-26.04
     steps:
-ci-training
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
-      - uses: actions/checkout@v4.4.0
-      - uses: jdx/mise-action@v2.4.4
-main
         with:
           install: true
           cache: true
@@ -28,23 +24,15 @@ main
   test:
     runs-on: ubuntu-26.04
     steps:
-ci-training
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
-
-      - uses: actions/checkout@v4.4.0
-      - uses: jdx/mise-action@v2.4.4
-main
         with:
           install: true
           cache: true
       - name: Setup dependencies
         run: mise run setup
-ci-training
       - name: Fake error
         run: exit 1
-
-main
       - name: Test
         run: mise run test
 
