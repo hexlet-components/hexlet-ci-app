@@ -26,6 +26,7 @@ jobs:
         with:
           install: true
       - run: mise run setup
+      - run: exit 1
       - run: mise run test
 
   verify:
