@@ -15,10 +15,42 @@ jobs:
         uses: jdx/mise-action@v2.4.4
       - name: Setup
         run: mise run setup
-      - parallel:
-          - name: Lint
-            run: mise run lint
-          - name: Test
-            run: mise run test
+      - name: Test
+        id: tests
+        run: mise run test
+        background: true
+      - name: Lint
+        run: mise run lint
+      - name: Wait for tests
+        wait: tests
       - name: Checks completed
         run: echo 'Both checks passed'
+
+  server-demo:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: Setup mise
+        uses: jdx/mise-action@v2.4.4
+      - name: Start server
+        id: server
+        run: mise run serve-demo
+        background: true
+      - name: Wait until ready
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:3000/; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Server did not become ready" >&2
+          exit 1
+      - name: Check response
+        run: |
+          body=$(curl -sf http://127.0.0.1:3000/)
+          test "$body" = "ready"
+      - name: Stop server
+        if: always()
+        cancel: server
