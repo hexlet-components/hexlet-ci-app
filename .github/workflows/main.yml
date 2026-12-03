@@ -17,8 +17,8 @@ jobs:
         run: mise run setup
       - name: Test
         id: tests
-        run: mise run test
         background: true
+        run: mise run test
       - name: Lint
         run: mise run lint
       - name: Wait for tests
@@ -29,28 +29,15 @@ jobs:
   server-demo:
     runs-on: ubuntu-26.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-      - name: Setup mise
-        uses: jdx/mise-action@v2.4.4
-      - name: Start server
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v2.4.4
+      - name: Start demo server
         id: server
-        run: mise run serve-demo
         background: true
-      - name: Wait until ready
-        run: |
-          for i in $(seq 1 30); do
-            if curl -sf http://127.0.0.1:3000/; then
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "Server did not become ready" >&2
-          exit 1
+        run: mise run serve-demo
+      - name: Wait for readiness
+        run: curl --fail --retry 60 --retry-connrefused --retry-delay 1 --max-time 2 --retry-max-time 120 http://127.0.0.1:3000/
       - name: Check response
-        run: |
-          body=$(curl -sf http://127.0.0.1:3000/)
-          test "$body" = "ready"
-      - name: Stop server
-        if: always()
+        run: test "$(curl --fail --silent http://127.0.0.1:3000/)" = ready
+      - name: Stop demo server
         cancel: server
