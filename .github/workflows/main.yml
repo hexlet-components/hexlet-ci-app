@@ -50,8 +50,11 @@ jobs:
         uses: jdx/mise-action@v2.4.4
       - name: Run setup
         run: mise run setup
-      - parallel:
-          - name: Run lint
-            run: mise run lint
-          - name: Run tests
-            run: mise run test
+      - name: Run tests
+        id: tests
+        background: true
+        run: mise run test
+      - name: Run lint
+        run: mise run lint
+      - name: Wait for tests
+        wait: tests
