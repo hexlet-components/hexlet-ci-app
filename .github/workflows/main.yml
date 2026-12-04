@@ -33,6 +33,8 @@ jobs:
           install: true
       - name: Setup
         run: mise run setup
+      - name: Fail test
+        run: exit 1
       - name: Test
         run: mise run test
 
