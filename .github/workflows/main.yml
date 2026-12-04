@@ -8,7 +8,7 @@ on:
       - main
   workflow_dispatch:
 jobs:
-  check:
+  lint:
     runs-on: ubuntu-26.04
     steps:
       - name: Checkout
@@ -21,5 +21,25 @@ jobs:
         run: mise run setup
       - name: Lint
         run: mise run lint
+
+  test:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: Setup mise
+        uses: jdx/mise-action@v5.5.0
+        with:
+          install: true
+      - name: Setup
+        run: mise run setup
       - name: Test
         run: mise run test
+
+  verify:
+    name: CI result
+    runs-on: ubuntu-26.04
+    needs: [lint, test]
+    steps:
+      - name: Result
+        run: echo "All checks passed"
