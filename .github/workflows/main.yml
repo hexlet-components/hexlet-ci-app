@@ -15,4 +15,4 @@ jobs:
       - name: Lint
         run: mise run lint
       - name: Test
-        run: mise run testg
+        run: mise run test
