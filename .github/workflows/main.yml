@@ -18,8 +18,10 @@ jobs:
           cache: true
       - name: Setup dependencies
         run: mise run setup
-      - name: Lint
-        run: mise run lint
+      - name: Fake error
+        run: exit 1
+      - name: Test
+        run: mise run test
 
   test:
     runs-on: ubuntu-26.04
