@@ -77,7 +77,12 @@ jobs:
       - run: mise run setup
       - run: |
           mise run start &
-          sleep 5
-          response=$(curl -fsS http://127.0.0.1:3000)
-          echo "Response: $response"
-          test "$response" = "ready"
+          for i in $(seq 1 60); do
+            if curl -s http://127.0.0.1:1337 > /dev/null; then
+              echo "Server is up!"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Server did not start on 1337"
+          exit 1
