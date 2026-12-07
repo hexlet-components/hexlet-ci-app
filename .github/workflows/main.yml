@@ -93,6 +93,8 @@ jobs:
         uses: actions/checkout@v7.0.1
       - name: Setup mise
         uses: jdx/mise-action@v2.4.4
+      - name: Run setup
+        run: mise run setup
       - name: Start server
         id: server
         background: true
