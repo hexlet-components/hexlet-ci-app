@@ -18,8 +18,6 @@ jobs:
           cache: true
       - name: Setup dependencies
         run: mise run setup
-      - name: Fake error
-        run: exit 1
       - name: Test
         run: mise run test
 
