@@ -36,28 +36,19 @@ jobs:
   lint:
     runs-on: ubuntu-26.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-      - name: Setup mise
-        uses: jdx/mise-action@v2.4.4
-      - name: Run setup
-        run: mise run setup
-      - name: Run lint
-        run: mise run lint
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v2.4.4
+      - run: mise run setup
+      - run: mise run lint
 
   test:
     runs-on: ubuntu-26.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-      - name: Setup mise
-        uses: jdx/mise-action@v2.4.4
-      - name: Run setup
-        run: mise run setup
-      - name: Run tests
-        run: mise run test
-      - name: Explain failure
-        if: ${{ failure() }}
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v2.4.4
+      - run: mise run setup
+      - run: mise run test
+      - if: ${{ failure() }}
         run: echo 'A check failed. Open the first failed step and inspect its log.'
 
   verify:
@@ -65,54 +56,28 @@ jobs:
     runs-on: ubuntu-26.04
     needs: [lint, test]
     steps:
-      - name: Final check
-        run: echo "All checks passed"
+      - run: echo "All checks passed"
 
   parallel-demo:
     runs-on: ubuntu-26.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-      - name: Setup mise
-        uses: jdx/mise-action@v2.4.4
-      - name: Run setup
-        run: mise run setup
-      - name: Run tests
-        id: tests
-        background: true
-        run: mise run test
-      - name: Run lint
-        run: mise run lint
-      - name: Wait for tests
-        wait: tests
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v2.4.4
+      - run: mise run setup
+      - run: |
+          mise run test &
+          mise run lint &
+          wait
 
-   server-demo:
+  server-demo:
     runs-on: ubuntu-26.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-      - name: Setup mise
-        uses: jdx/mise-action@v2.4.4
-      - name: Run setup
-        run: mise run setup
-      - name: Start server
-        id: server
-        background: true
-        run: mise run serve-demo
-      - name: Wait for server
-        run: |
-          for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:3000 > /dev/null; then
-              exit 0
-            fi
-            sleep 1
-          done
-          exit 1
-      - name: Check response
-        run: |
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v2.4.4
+      - run: mise run setup
+      - run: |
+          mise run serve-demo &
+          sleep 3
           response=$(curl -fsS http://127.0.0.1:3000)
           echo "Response: $response"
           test "$response" = "ready"
-      - name: Stop server
-        if: always()
-        cancel: server
