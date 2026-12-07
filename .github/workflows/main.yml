@@ -86,7 +86,7 @@ jobs:
       - name: Wait for tests
         wait: tests
 
-  server-demo:
+   server-demo:
     runs-on: ubuntu-26.04
     steps:
       - name: Checkout
@@ -114,4 +114,5 @@ jobs:
           echo "Response: $response"
           test "$response" = "ready"
       - name: Stop server
+        if: always()
         cancel: server
