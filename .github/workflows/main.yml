@@ -19,19 +19,15 @@ jobs:
         run: |
           printf 'CHECK_LABEL: %s\n' "$CHECK_LABEL"
           printf 'GITHUB_WORKFLOW: %s\n' "$GITHUB_WORKFLOW"
-
       - name: Show step value
         env:
           CHECK_LABEL: local-step
         run: printf 'Overridden CHECK_LABEL: %s\n' "$CHECK_LABEL"
-
       - name: Show workflow value again
         run: printf 'Restored CHECK_LABEL: %s\n' "$CHECK_LABEL"
-
       - name: Manual dispatch info
         if: ${{ github.event_name == 'workflow_dispatch' }}
         run: echo "Этот запуск выполнен вручную (workflow_dispatch)"
-
       - name: Show repository variable with fallback
         env:
           CI_LABEL_VALUE: ${{ vars.CI_LABEL || 'training' }}
