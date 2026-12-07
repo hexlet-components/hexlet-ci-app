@@ -44,3 +44,7 @@ run = "hk check --all"
 [tasks.fix]
 description = "Применить автоисправления"
 run = "hk fix --all"
+
+[tasks.serve-demo]
+description = "Start demo HTTP server"
+run = "node server.js"
