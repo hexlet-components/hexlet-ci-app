@@ -1,5 +1,4 @@
 name: CI
-
 on:
   push:
     branches: [main]
@@ -41,23 +40,6 @@ jobs:
           install: true
       - name: Setup
         run: mise run setup
-      - parallel:
-          - name: Lint
-            run: mise run lint
-          - name: Test
-            run: mise run test
-      - name: Checks completed
-        run: echo “Both checks passed”
-
-  background-demo:
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5
-        with:
-          install: true
-      - name: Setup
-        run: mise run setup
       - name: Start tests
         id: tests
         background: true
@@ -67,7 +49,7 @@ jobs:
       - name: Wait for tests
         wait: tests
 
-    server-demo:
+  server-demo:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -79,15 +61,15 @@ jobs:
         background: true
         run: mise run serve-demo
       - name: Wait for readiness
-        run: curl --fail --retry 60 --retry-connrefused --retry-delay 1 --max-time 2 --retry-max-time 120 http://127.0.0
+        run: curl --fail --retry 60 --retry-connrefused --retry-delay 1 --max-time 2 --retry-max-time 120 http://127.0.0.1:3000/
       - name: Check response
-        run: test "$(curl --fail --silent http://127.0.0)" = ready
+        run: test "$(curl --fail --silent http://127.0.0.1:3000/)" = ready
       - name: Stop demo server
         cancel: server
 
   verify:
     name: CI result
-    needs: [lint, test, parallel-demo, background-demo, server-demo]
+    needs: [lint, test, parallel-demo, server-demo]
     runs-on: ubuntu-26.04
     steps:
-      - run: echo “All checks passed”
+      - run: echo "All checks passed"
