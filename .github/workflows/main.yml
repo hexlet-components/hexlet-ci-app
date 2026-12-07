@@ -2,19 +2,13 @@ name: CI
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
-  workflow_dispatch:
+    branches: [main]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
-permissions:
-  contents: read
 
 jobs:
   lint:
@@ -28,10 +22,11 @@ jobs:
 
       - uses: jdx/mise-action@v5.2.9
 
-      - name: Setup and lint
-        run: |
-          mise run setup
-          mise run lint
+      - name: Setup environment
+        run: mise run setup
+
+      - name: Run lint
+        run: mise run lint
 
   test:
     runs-on: ubuntu-latest
@@ -44,15 +39,88 @@ jobs:
 
       - uses: jdx/mise-action@v5.2.9
 
-      - name: Setup and test
-        run: |
-          mise run setup
-          mise run test
+      - name: Setup environment
+        run: mise run setup
 
-  verify:
-    name: CI result
-    needs: [lint, test]
+      - name: Run tests
+        run: mise run test
+
+  parallel-demo:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Print summary
-        run: echo "All checks passed"
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@v5.2.9
+
+      - name: Setup environment
+        run: mise run setup
+
+      - name: Run background tests and lint
+        run: |
+          mise run test &
+          TESTS_PID=$!
+          mise run lint
+          wait $TESTS_PID
+
+  server-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@v5.2.9
+
+      - name: Start server in background
+        run: |
+          PORT=3000 mise run serve-demo &
+          SERVER_PID=$!
+          echo "SERVER_PID=$SERVER_PID" » "$GITHUB_ENV"
+
+      - name: Wait for server readiness
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:3000/ >/dev/null; then
+              echo "Server is ready"
+              exit 0
+            fi
+            sleep 0.5
+          done
+          echo "Server did not become ready in time"
+          exit 1
+
+      - name: Check response body
+        id: check_response
+        run: |
+          BODY=$(curl -sf http://127.0.0.1:3000/ | tr -d '\r\n')
+          echo "Response: $BODY"
+          test "$BODY" = "ready"
+
+      - name: Stop server
+        if: always()
+        run: |
+          if [ -n "${SERVER_PID:-}" ] && kill -0 "$SERVER_PID" 2>/dev/null; then
+            kill "$SERVER_PID" || true
+            wait "$SERVER_PID" 2>/dev/null || true
+          fi
+
+  result:
+    name: CI result
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [lint, test, parallel-demo, server-demo]
+    steps:
+      - name: Check jobs status
+        run: |
+          if [ "${{ needs.lint.result }}" != "success" ] || \
+             [ "${{ needs.test.result }}" != "success" ] || \
+             [ "${{ needs.parallel-demo.result }}" != "success" ] || \
+             [ "${{ needs.server-demo.result }}" != "success" ]; then
+            exit 1
+          fi
