@@ -8,7 +8,35 @@ on:
       - main
   workflow_dispatch:
 
+env:
+  CHECK_LABEL: training
+
 jobs:
+  inspect:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Show workflow values
+        run: |
+          printf 'CHECK_LABEL: %s\n' "$CHECK_LABEL"
+          printf 'GITHUB_WORKFLOW: %s\n' "$GITHUB_WORKFLOW"
+
+      - name: Show step value
+        env:
+          CHECK_LABEL: local-step
+        run: printf 'Overridden CHECK_LABEL: %s\n' "$CHECK_LABEL"
+
+      - name: Show workflow value again
+        run: printf 'Restored CHECK_LABEL: %s\n' "$CHECK_LABEL"
+
+      - name: Manual dispatch info
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: echo "Этот запуск выполнен вручную (workflow_dispatch)"
+
+      - name: Show repository variable with fallback
+        env:
+          CI_LABEL_VALUE: ${{ vars.CI_LABEL || 'training' }}
+        run: printf 'CI_LABEL: %s\n' "$CI_LABEL_VALUE"
+
   lint:
     runs-on: ubuntu-26.04
     steps:
@@ -24,13 +52,20 @@ jobs:
       - uses: jdx/mise-action@v5.5.0
       - run: mise run setup
       - run: mise run test
+      - name: Test failure diagnostics
+        if: ${{ failure() }}
+        run: |
+          echo "Тесты упали! Диагностика:"
+          echo "Ветка: $GITHUB_REF_NAME | Коммит: $GITHUB_SHA"
+
   verify:
     name: CI result
     runs-on: ubuntu-latest
-    needs: [lint, test]
+    needs: [lint, test, inspect]
     steps:
       - name: Print result
         run: echo "All checks passed"
+
   parallel-demo:
     runs-on: ubuntu-26.04
     steps:
@@ -45,6 +80,7 @@ jobs:
         run: mise run lint
       - name: Wait for tests
         wait: tests
+
   server-demo:
     runs-on: ubuntu-26.04
     steps:
@@ -55,12 +91,8 @@ jobs:
         background: true
         run: mise run serve-demo
       - name: Wait for readiness
-        run: curl --fail --retry 60 --retry-connrefused --retry-delay 1 --max-time 2 --retry-max-time 120 http://127.0.0.1:3000/
+        run: curl --fail --retry 60 --retry-connrefused --retry-delay 1 --max-time 2 --retry-max-time 120 http://127.0.0
       - name: Check response
-        run: test "$(curl --fail --silent http://127.0.0.1:3000/)" = ready
+        run: test "$(curl --fail --silent http://127.0.0)" = ready
       - name: Stop demo server
         cancel: server
-
-
-
-
