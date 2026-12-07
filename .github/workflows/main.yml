@@ -76,8 +76,8 @@ jobs:
       - uses: jdx/mise-action@v2.4.4
       - run: mise run setup
       - run: |
-          mise run serve-demo &
-          sleep 3
+          mise run start &
+          sleep 5
           response=$(curl -fsS http://127.0.0.1:3000)
           echo "Response: $response"
           test "$response" = "ready"
