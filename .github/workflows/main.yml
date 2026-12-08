@@ -1,4 +1,6 @@
 name: CI
+env:
+  CHECK_LABEL: training
 on:
   push:
     branches:
@@ -15,6 +17,30 @@ jobs:
       - uses: jdx/mise-action@v5.5.0
       - run: mise run setup
       - run: mise run lint
+      - name: Show workflow values
+        run: |
+          printf '%s\n' "$CHECK_LABEL"
+          printf '%s\n' "$GITHUB_WORKFLOW"
+
+      - name: Show step value
+        env:
+          CHECK_LABEL: local-step
+        run: printf '%s\n' "$CHECK_LABEL"
+
+      - name: Show workflow value again
+        run: printf '%s\n' "$CHECK_LABEL"
+      - name: Show run information
+        env:
+          LABEL: ${{ vars.CI_LABEL || 'training' }}
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+        run: |
+          printf '%s\n' "$LABEL"
+          printf '%s\n' "$EVENT_NAME"
+          printf '%s\n' "$WORKFLOW_NAME"
+      - name: Manual run information
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: echo 'This step was requested manually'
 
   test:
     runs-on: ubuntu-26.04
@@ -22,7 +48,12 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: jdx/mise-action@v5.5.0
       - run: mise run setup
-      - run: mise run test
+      - name: Test
+        run: mise run test
+
+      - name: Explain failure
+        if: ${{ failure() }}
+        run: echo 'A check failed. Open the first failed step and inspect its log.'
 
   verify:
     name: CI result
