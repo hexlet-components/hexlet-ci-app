@@ -73,11 +73,6 @@ jobs:
       - name: Show test failure information
         if: ${{ failure() }}
         run: echo "Tests failed! Check the test output above."
-      - name: Check training secret
-        if: ${{ github.event_name == 'workflow_dispatch' }}
-        env:
-          TRAINING_SECRET: ${{ secrets.TRAINING_SECRET }}
-        run: test -n "$TRAINING_SECRET"
 
   verify:
     name: CI result
