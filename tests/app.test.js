@@ -1,7 +1,9 @@
 const { setupStrapi, cleanupStrapi } = require("./helpers/strapi.js");
 
+let strapi;
+
 beforeAll(async () => {
-  await setupStrapi();
+  strapi = await setupStrapi();
 });
 
 afterAll(async () => {
@@ -9,5 +11,5 @@ afterAll(async () => {
 });
 
 it("strapi is defined", () => {
-  expect(strapi).toBeDefined(); // eslint-disable-line
+  expect(strapi).toBeDefined();
 });
