@@ -1,5 +1,9 @@
 
 name: CI
+
+permissions:
+  contents: read
+
 on:
   push:
     branches:
@@ -41,6 +45,10 @@ jobs:
         env:
           LABEL: ${{ vars.CI_LABEL || 'training' }}
         run: printf '%s\n' "$LABEL"
+      - name: Show repository name with GitHub API
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY" --jq .name
       - name: Lint
         run: mise run lint
 
@@ -57,9 +65,11 @@ jobs:
         run: mise run setup
       - name: Test
         run: mise run test
-      - name: Show test failure information
-        if: ${{ failure() }}
-        run: echo "Tests failed! Check the test output above."
+      - name: Check training secret
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          TRAINING_SECRET: ${{ secrets.TRAINING_SECRET }}
+        run: test -n "$TRAINING_SECRET"
 
   verify:
     name: CI result
@@ -94,6 +104,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup mise
         uses: jdx/mise-action@v5.5.0
         with:
