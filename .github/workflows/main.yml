@@ -33,6 +33,9 @@ jobs:
         run: printf '%s\n' "$CHECK_LABEL"
       - name: Show workflow value again
         run: printf '%s\n' "$CHECK_LABEL"
+      - name: Manual run information
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: echo 'This step was requested manually'
       - name: Lint
         run: mise run lint
 
@@ -95,3 +98,5 @@ jobs:
         run: curl --fail --retry 60 --retry-connrefused --retry-delay 1 --max-time 2 --retry-max-time 120 http://127.0.0.1:3000/
       - name: Check response
         run: test "$(curl --fail --silent http://127.0.0.1:3000/)" = ready
+      - name: Stop demo server
+        cancel: server
