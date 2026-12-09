@@ -15,6 +15,15 @@ jobs:
         run: |
           printf '%s\n' "$CHECK_LABEL"
           printf '%s\n' "$GITHUB_WORKFLOW"
+      - name: Show step value
+        env:
+          CHECK_LABEL: local-step
+        run: printf '%s\n' "$CHECK_LABEL"
+      - name: Show workflow value again
+        run: printf '%s\n' "$CHECK_LABEL"
+      - name: Manual run information
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: echo 'This step was requested manually'
       - name: Checkout
         uses: actions/checkout@v7.0.1
       - name: Setup mise
