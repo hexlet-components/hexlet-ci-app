@@ -73,4 +73,17 @@ jobs:
         wait: tests
 
   server-demo:
-    runs-on: ubuntu
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: Setup mise
+        uses: jdx/mise-action@v5.5.0
+        with:
+          install: true
+      - name: Start demo server
+        id: server
+        background: true
+        run: mise run serve-demo
+      - name: Wait for readiness
+        run: curl --fail --retry 60
