@@ -1,13 +1,16 @@
+
 const { setupStrapi, cleanupStrapi } = require("./helpers/strapi.js")
 
+let strapi
+
 beforeAll(async () => {
-  await setupStrapi()
-});
+  strapi = await setupStrapi()
+})
 
 afterAll(async () => {
   await cleanupStrapi()
-});
+})
 
 it("strapi is defined", () => {
-  expect(strapi).toBeUndefined() 
+  expect(strapi).toBeDefined()
 })
