@@ -91,10 +91,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
-        - name: Setup mise
-          uses: jdx/mise-action@v5.5.0
-          with:
-            install: true
+      - name: Setup mise
+        uses: jdx/mise-action@v5.5.0
+        with:
+          install: true
       - name: Start demo server
         id: server
         background: true
