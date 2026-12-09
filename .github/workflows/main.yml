@@ -8,6 +8,18 @@ on:
       - main
   workflow_dispatch:
 jobs:
+  parallel-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.5.0
+      - run: mise run setup
+      - id: tests
+        run: mise run test
+        background: true
+      - run: mise run lint
+      - wait: tests
+
   lint:
     runs-on: ubuntu-26.04
     steps:
