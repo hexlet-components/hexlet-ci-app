@@ -1,3 +1,4 @@
+
 name: CI
 
 on:
@@ -61,16 +62,46 @@ jobs:
 
   test:
     runs-on: ubuntu-26.04
+    outputs:
+      report-name: ${{ steps.report-meta.outputs.name }}
     steps:
+      - name: Define report name
+        id: report-meta
+        run: echo 'name=test-report' >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v7.0.1
       - uses: jdx/mise-action@v5.5.0
       - run: mise run setup
+
       - name: Test
         run: mise run test
+
+      - name: Save test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.report-meta.outputs.name }}
+          path: reports/test-results.xml
+          retention-days: 7
+          if-no-files-found: error
 
       - name: Explain failure
         if: ${{ failure() }}
         run: echo 'A check failed. Open the first failed step and inspect its log.'
+
+  inspect-report:
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Download test report
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.test.outputs.report-name }}
+          path: received-report
+
+      - name: Check downloaded report
+        run: test -s received-report/test-results.xml
 
   verify:
     name: CI result
@@ -78,7 +109,7 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - run: echo "All checks passed"
-  
+
   parallel-demo:
     runs-on: ubuntu-26.04
     steps:
