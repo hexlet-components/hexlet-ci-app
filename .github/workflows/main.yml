@@ -49,6 +49,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api "repos/$GITHUB_REPOSITORY" --jq .name
+      - name: Show pull request title
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE"
       - name: Lint
         run: mise run lint
 
@@ -65,6 +70,9 @@ jobs:
         run: mise run setup
       - name: Test
         run: mise run test
+      - name: Show test failure information
+        if: ${{ failure() }}
+        run: echo "Tests failed! Check the test output above."
       - name: Check training secret
         if: ${{ github.event_name == 'workflow_dispatch' }}
         env:
