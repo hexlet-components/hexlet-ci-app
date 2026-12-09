@@ -1,4 +1,11 @@
 # Example app for CI Hexlet course
+This is My Fork(Sk)
+
+ci-training
+Test CI training
+
+Go to touching grass(I'm serious go to touching grass)
+main
 
 Starting boilerplate of [Strapi](https://strapi.io/) application
 
