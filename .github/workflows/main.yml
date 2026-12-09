@@ -1,8 +1,5 @@
-permissions:
-  contents: read
 name: CI
-env:
-  CHECK_LABEL: training
+
 on:
   push:
     branches:
@@ -11,6 +8,13 @@ on:
     branches:
       - main
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CHECK_LABEL: training
+
 jobs:
   lint:
     runs-on: ubuntu-26.04
@@ -43,13 +47,6 @@ jobs:
       - name: Manual run information
         if: ${{ github.event_name == 'workflow_dispatch' }}
         run: echo 'This step was requested manually'
-      - name: Check training secret
-        if: ${{ github.event_name == 'workflow_dispatch' }}
-        env:
-          TRAINING_SECRET: ${{ secrets.TRAINING_SECRET }}
-        run: |
-          test -n "$TRAINING_SECRET"
-          echo 'Training secret is available'
 
       - name: Read repository information
         env:
