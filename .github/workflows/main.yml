@@ -38,3 +38,6 @@ jobs:
     needs: [lint, test]
     steps:
       - run: echo "All checks passed"
+      - run: mise run setup
+      - run: exit 1
+      - run: mise run test
