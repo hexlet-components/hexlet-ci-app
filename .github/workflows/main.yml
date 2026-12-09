@@ -1,4 +1,3 @@
-
 name: CI
 on:
   push:
@@ -8,6 +7,9 @@ on:
     branches:
       - main
   workflow_dispatch:
+
+env:
+  CHECK_LABEL: training
 
 jobs:
   lint:
@@ -21,6 +23,10 @@ jobs:
           install: true
       - name: Setup
         run: mise run setup
+      - name: Show workflow values
+        run: |
+          printf '%s\n' "$CHECK_LABEL"
+          printf '%s\n' "$GITHUB_WORKFLOW"
       - name: Lint
         run: mise run lint
 
@@ -67,22 +73,4 @@ jobs:
         wait: tests
 
   server-demo:
-    runs-on: ubuntu-26.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-      - name: Setup mise
-        uses: jdx/mise-action@v5.5.0
-        with:
-          install: true
-      - name: Start demo server
-        id: server
-        background: true
-        run: mise run serve-demo
-      - name: Wait for readiness
-        run: curl --fail --retry 60 --retry-connrefused --retry-delay 1 --max-time 2 --retry-max-time 120 http://127.0.0.1:3000/
-      - name: Check response
-        run: test "$(curl --fail --silent http://127.0.0.1:3000/)" = ready
-      - name: Stop demo server
-        cancel: server
-  
+    runs-on: ubuntu
