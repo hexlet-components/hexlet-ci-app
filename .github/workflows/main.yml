@@ -1,5 +1,9 @@
 
 name: CI
+
+permissions:
+  contents: read
+
 on:
   push:
     branches:
@@ -41,6 +45,15 @@ jobs:
         env:
           LABEL: ${{ vars.CI_LABEL || 'training' }}
         run: printf '%s\n' "$LABEL"
+      - name: Show repository name with GitHub API
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY" --jq .name
+      - name: Show pull request title
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE"
       - name: Lint
         run: mise run lint
 
@@ -94,6 +107,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup mise
         uses: jdx/mise-action@v5.5.0
         with:
