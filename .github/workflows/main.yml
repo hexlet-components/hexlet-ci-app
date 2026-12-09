@@ -1,5 +1,8 @@
 name: CI
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
@@ -80,6 +83,7 @@ jobs:
   expressions-demo:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7.0.1
       - name: Print workflow env and workflow name
         run: |
           echo "CHECK_LABEL=$CHECK_LABEL"
@@ -106,6 +110,28 @@ jobs:
         run: |
           echo "CI_LABEL=$EFFECTIVE_CI_LABEL"
 
+      - name: Check TRAINING_SECRET on workflow_dispatch
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TRAINING_SECRET: ${{ secrets.TRAINING_SECRET }}
+        run: |
+          test -n "$TRAINING_SECRET"
+          echo "TRAINING_SECRET is present"
+
+      - name: Read repository name via gh api
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}" --jq .full_name
+
+      - name: Print PR title safely
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf 'PR title: %s\n' "$PR_TITLE"
+
   ci-result:
     name: CI result
     runs-on: ubuntu-latest
@@ -118,6 +144,6 @@ jobs:
              [ "${{ needs.test.result }}" != "success" ] || \
              [ "${{ needs.parallel-demo.result }}" != "success" ] || \
              [ "${{ needs.server-demo.result }}" != "success" ] || \
-             [ "${{ needs.expressions-demo.result }}" != "success" ]; then
+             ["${{ needs.expressions-demo.result }}" != "success" ]; then
             exit 1
           fi
