@@ -1,3 +1,4 @@
+
 name: CI
 on:
   push:
@@ -36,6 +37,10 @@ jobs:
       - name: Manual run information
         if: ${{ github.event_name == 'workflow_dispatch' }}
         run: echo 'This step was requested manually'
+      - name: Show repository variable
+        env:
+          LABEL: ${{ vars.CI_LABEL || 'training' }}
+        run: printf '%s\n' "$LABEL"
       - name: Lint
         run: mise run lint
 
@@ -86,10 +91,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
-      - name: Setup mise
-        uses: jdx/mise-action@v5.5.0
-        with:
-          install: true
+        - name: Setup mise
+          uses: jdx/mise-action@v5.5.0
+          with:
+            install: true
       - name: Start demo server
         id: server
         background: true
