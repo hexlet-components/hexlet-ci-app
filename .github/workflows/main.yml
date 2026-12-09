@@ -57,6 +57,9 @@ jobs:
         run: mise run setup
       - name: Test
         run: mise run test
+      - name: Show test failure information
+        if: ${{ failure() }}
+        run: echo "Tests failed! Check the test output above."
 
   verify:
     name: CI result
