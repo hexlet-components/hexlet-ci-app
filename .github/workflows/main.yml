@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [ main ]
   pull_request:
-    branches: [main]
+    branches: [ main ]
   workflow_dispatch:
 
 env:
@@ -14,8 +14,21 @@ jobs:
   lint:
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4.4.0
-      - uses: jdx/mise-action@v2.4.4
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+        with:
+          install: true
+          cache: true
+      - name: Setup dependencies
+        run: mise run setup
+      - name: Lint
+        run: mise run lint
+
+  test:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
         with:
           install: true
           cache: true
@@ -23,6 +36,16 @@ jobs:
         run: mise run setup
       - name: Test
         run: mise run test
+      - name: Explain failure
+        if: ${{ failure() }}
+        run: echo 'A check failed. Open the first failed step and inspect its log.'
+
+  verify:
+    name: CI result
+    runs-on: ubuntu-26.04
+    needs: [lint, test]
+    steps:
+      - run: echo "All checks passed"
 
   inspect:
     runs-on: ubuntu-26.04
@@ -49,57 +72,3 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           WORKFLOW_NAME: ${{ github.workflow }}
         run: printf '%s\n' "$LABEL" "$EVENT_NAME" "$WORKFLOW_NAME"
-
-  parallel-demo:
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v4.4.0
-      - uses: jdx/mise-action@v2.4.4
-      - run: mise run setup
-      - name: Test
-        id: tests
-        background: true
-        run: mise run test
-      - name: Lint
-        run: mise run lint
-      - name: Wait for tests
-        wait: tests
-
-  test:
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v4.4.0
-      - uses: jdx/mise-action@v2.4.4
-        with:
-          install: true
-          cache: true
-      - name: Setup dependencies
-          run: mise run setup
-      - name: Test
-          run: mise run test
-      - name: Explain failure
-          if: ${{ failure() }}
-          run: echo 'A check failed. Open the first failed step and inspect its log.'
-
-  verify:
-    name: CI result
-    runs-on: ubuntu-26.04
-    needs: [lint, test]
-    steps:
-      - run: echo "All checks passed"
-
-  server-demo:
-  runs-on: ubuntu-26.04
-  steps:
-    - uses: actions/checkout@v4
-    - uses: jdx/mise-action@v2
-    - name: Start demo server
-      id: server
-      background: true
-      run: mise run serve-demo
-    - name: Wait for readiness
-      run: curl --fail --retry 60 --retry-connrefused --retry-delay 1 --max-time 2 --retry-max-time 120 http://127.0.0.1:3000/
-    - name: Check response
-      run: test "$(curl --fail --silent http://127.0.0.1:3000/)" = ready
-    - name: Stop demo server
-      cancel: server
