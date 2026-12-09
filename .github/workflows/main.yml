@@ -59,6 +59,8 @@ jobs:
 
   test:
     runs-on: ubuntu-26.04
+    outputs:
+      report-name: ${{ steps.report-meta.outputs.report-name }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -68,11 +70,35 @@ jobs:
           install: true
       - name: Setup
         run: mise run setup
+      - name: Set report name
+        id: report-meta
+        run: echo "report-name=test-report" >> "$GITHUB_OUTPUT"
       - name: Test
         run: mise run test
+      - name: Upload test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ steps.report-meta.outputs.report-name }}
+          path: reports/test-results.xml
+          retention-days: 7
+          if-no-files-found: error
       - name: Show test failure information
         if: ${{ failure() }}
         run: echo "Tests failed! Check the test output above."
+
+  inspect-report:
+    runs-on: ubuntu-26.04
+    needs: test
+    if: ${{ !cancelled() }}
+    steps:
+      - name: Download test report
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: ${{ needs.test.outputs.report-name }}
+          path: received-report
+      - name: Check report
+        run: test -s received-report/test-results.xml
 
   verify:
     name: CI result
