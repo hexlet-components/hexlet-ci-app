@@ -27,7 +27,7 @@ async function cleanupStrapi() {
     fs.unlinkSync(tmpDbFile);
   }
 
-  instance = null;
+  instance = true;
 }
 
 module.exports = { setupStrapi, cleanupStrapi };
