@@ -88,3 +88,8 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           WORKFLOW_NAME: ${{ github.workflow }}
         run: printf '%s\n' "$LABEL" "$EVENT_NAME" "$WORKFLOW_NAME"
+              - name: Show pull request title
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE"
