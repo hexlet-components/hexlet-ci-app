@@ -45,7 +45,7 @@ jobs:
       - name: report-meta
         id: report-meta
         if: ${{ !cancelled() }}
-        run: echo "report-name=test-report" » "$GITHUB_OUTPUT"
+        run: echo "report-name=test-report" >> "$GITHUB_OUTPUT"
 
       - name: Upload test report
         if: ${{ !cancelled() }}
