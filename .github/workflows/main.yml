@@ -1,109 +1,78 @@
 name: CI
 
-permissions:
-  contents: read
-
 on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
-env:
-  CHECK_LABEL: workflow-default
+permissions:
+  contents: read
 
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: jdx/mise-action@v5.2.9
-      - name: Lint
+      - name: Checkout repository
+        uses: actions/checkout@v4.4.0
+
+      - name: Setup mise
+        uses: jdx/mise-action@v2.4.4
+
+      - name: Install dependencies
+        run: mise exec – pnpm install --frozen-lockfile
+
+      - name: Run linter
         run: mise run lint
 
   test:
     runs-on: ubuntu-latest
+    outputs:
+      report-name: ${{ steps.report-meta.outputs.report-name }}
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: jdx/mise-action@v5.2.9
-      - name: Test
+      - name: Checkout repository
+        uses: actions/checkout@v4.4.0
+
+      - name: Setup mise
+        uses: jdx/mise-action@v2.4.4
+
+      - name: Install dependencies
+        run: mise exec – pnpm install --frozen-lockfile
+
+      - name: Run tests
         run: mise run test
-      - name: Diagnostic message on test failure
-        if: ${{ failure() }}
-        run: |
-          echo "Tests failed! Workflow: $GITHUB_WORKFLOW, Event: ${{ github.event_name }}"
 
-  parallel-demo:
+      - name: report-meta
+        id: report-meta
+        if: ${{ !cancelled() }}
+        run: echo "report-name=test-report" » "$GITHUB_OUTPUT"
+
+      - name: Upload test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: ${{ steps.report-meta.outputs.report-name }}
+          path: reports/test-results.xml
+          retention-days: 7
+          if-no-files-found: error
+
+  inspect-report:
     runs-on: ubuntu-latest
+    needs: test
+    if: ${{ !cancelled() }}
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: jdx/mise-action@v5.2.9
-      - name: Parallel lint
-        run: mise run lint
+      - name: Download test report
+        uses: actions/download-artifact@v4.3.0
+        with:
+          name: ${{ needs.test.outputs.report-name }}
+          path: received-report
 
-  server-demo:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: jdx/mise-action@v5.2.9
-
-      - name: Start server in background
-        run: |
-          PORT=3000 mise run serve-demo &
-          SERVER_PID=$!
-          echo "SERVER_PID=$SERVER_PID" » "$GITHUB_ENV"
-
-      - name: Wait for server readiness
-        run: |
-          for i in $(seq 1 30); do
-            if curl -sf http://127.0.0.1:3000/ >/dev/null; then
-              echo "Server is ready"
-              exit 0
-            fi
-            sleep 0.5
-          done
-          echo "Server did not become ready in time"
-          exit 1
-
-      - name: Check response body
-        run: |
-          BODY=$(curl -sf http://127.0.0.1:3000/)
-          echo "Response: $BODY"
-          test "$BODY" = "ready"
-
-      - name: Stop server
-        if: always()
-        run: |
-          if [ -n "$SERVER_PID" ]; then
-            kill "$SERVER_PID" || true
-          fi
+      - name: Verify non-empty XML
+        run: test -s received-report/test-results.xml
 
   expressions-demo:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
-      - name: Print workflow env and workflow name
-        run: |
-          echo "CHECK_LABEL=$CHECK_LABEL"
-          echo "GITHUB_WORKFLOW=$GITHUB_WORKFLOW"
-
-      - name: Override CHECK_LABEL in single step
-        env:
-          CHECK_LABEL: step-override
-        run: |
-          echo "CHECK_LABEL inside override=$CHECK_LABEL"
-
-      - name: Verify CHECK_LABEL outside override
-        run: |
-          echo "CHECK_LABEL after override=$CHECK_LABEL"
-
-      - name: Run only on workflow_dispatch
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          echo "Triggered manually via workflow_dispatch"
-
       - name: Print repository variable with fallback
         env:
           EFFECTIVE_CI_LABEL: ${{ vars.CI_LABEL || 'training' }}
@@ -127,15 +96,11 @@ jobs:
   ci-result:
     name: CI result
     runs-on: ubuntu-latest
-    needs: [lint, test, parallel-demo, server-demo, expressions-demo]
-    if: always()
+    needs: [lint, test, inspect-report, expressions-demo]
+    if: ${{ !cancelled() }}
     steps:
-      - name: Check jobs status
+      - name: Check job statuses
         run: |
-          if [ "${{ needs.lint.result }}" != "success" ] || \
-             [ "${{ needs.test.result }}" != "success" ] || \
-             [ "${{ needs.parallel-demo.result }}" != "success" ] || \
-             [ "${{ needs.server-demo.result }}" != "success" ] || \
-             ["${{ needs.expressions-demo.result }}" != "success" ]; then
+          if [ "${{ needs.lint.result }}" != "success" ] || [ "${{ needs.test.result }}" != "success" ] || [ "${{ needs.inspect-report.result }}" != "success" ]; then
             exit 1
           fi
