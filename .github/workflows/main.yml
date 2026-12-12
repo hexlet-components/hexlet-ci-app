@@ -10,15 +10,15 @@ jobs:
   lint:
     runs-on: ubuntu-26.04
     steps:
-    - uses: actions/checkout@v7.0.1
-    - uses: jdx/mise-action@v5.6.0
-      with:
-        install: true
-    - name: Setup
-      run: mise run setup
-    - name: Lint
-      run: exit 1
-      run: mise run lint
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.6.0
+        with:
+          install: true
+      - name: Setup
+        run: mise run setup
+      - name: Lint
+        run: exit 1
+      #run: mise run lint
   test:
     runs-on: ubuntu-26.04
     steps:
