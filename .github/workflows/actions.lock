@@ -11,9 +11,6 @@ workflows:
     '.github/workflows/main.yml':
         - 'actions/checkout@v7.0.1'
         - 'jdx/mise-action@v5.6.0'
-    '.github/workflows/miseCI.yml':
-        - 'actions/checkout@v7.0.1'
-        - 'jdx/mise-action@v5.6.0'
     '.github/workflows/pr-title.yml':
         - 'amannn/action-semantic-pull-request@v6.1.2'
 dependencies:
