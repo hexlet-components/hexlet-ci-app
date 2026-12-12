@@ -17,6 +17,7 @@ jobs:
     - name: Setup
       run: mise run setup
     - name: Lint
+      run: exit 1
       run: mise run lint
   test:
     runs-on: ubuntu-26.04
