@@ -5,6 +5,10 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+
+env:
+  CHECK_LABEL: training
+
 jobs:
   lint:
     runs-on: ubuntu-26.04
@@ -15,28 +19,50 @@ jobs:
           install: true
       - name: Setup
         run: mise run setup
+      - name: Show workflow values
+        run: |
+          printf '%s\n' "$CHECK_LABEL"
+          printf '%s\n' "$GITHUB_WORKFLOW"
+      - name: Show step value
+        env:
+          CHECK_LABEL: local-step
+        run: printf '%s\n' "$CHECK_LABEL"
+      - name: Show workflow value again
+        run: printf '%s\n' "$CHECK_LABEL"
+      - name: Manual run information
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: echo 'This step was requested manually'
+      - name: Show run information
+        env:
+          LABEL: ${{ vars.CI_LABEL || 'training' }}
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+        run: printf '%s\n' "$LABEL" "$EVENT_NAME" "$WORKFLOW_NAME"
       - name: Lint
         run: mise run lint
       - name: Test
         run: mise run test
+      - name: Explain failure
+        if: ${{ failure() }}
+        run: echo 'A check failed. Open the first failed step and inspect its log.'
 
   server-demo:
     runs-on: ubuntu-26.04
     steps:
-     - uses: actions/checkout@v7.0.1
-     - uses: jdx/mise-action@v5.6.0
-       with:
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.6.0
+        with:
           install: true
-     - name: Start demo server
-       id: server
-       background: true
-       run: mise run serve-demo
-     - name: Wait for readiness
-       run: curl --fail --retry 60 --retry-connrefused --retry-delay 1 --max-time 2 --retry-max-time 120 http://127.0.0.1:3000/
-     - name: Check response
-       run: test "$(curl --fail --silent http://127.0.0.1:3000/)" = ready
-     - name: Stop demo server
-       cancel: server
+      - name: Start demo server
+        id: server
+        background: true
+        run: mise run serve-demo
+      - name: Wait for readiness
+        run: curl --fail --retry 60 --retry-connrefused --retry-delay 1 --max-time 2 --retry-max-time 120 http://localhost:3000/
+      - name: Check response
+        run: test "$(curl --fail --silent http://localhost:3000/)" = ready
+      - name: Stop demo server
+        cancel: server
 
   parallel-demo:
     needs: [lint, server-demo]
@@ -51,7 +77,7 @@ jobs:
         run: mise run test
       - name: Lint
         run: mise run lint
-      - name: Wait for tests  
+      - name: Wait for tests
         wait: tests
       - name: Wait for remaining work
-        wait-all: 
+        wait-all:
