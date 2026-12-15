@@ -1,33 +1,107 @@
-name: Node CI
-
+name: CI
 on:
   push:
-    branches:
-      - main
-  pull_request: null
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CHECK_LABEL: training
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
-
-permissions: {}
-
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  lint:
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
-
-    strategy:
-      matrix:
-        node-version: [ 26.x ]
-    permissions:
-      contents: read
-
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - name: Read repository information
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api "repos/$GITHUB_REPOSITORY" --jq .full_name
+      - name: Show pull request title
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE"
+      - run: mise run setup
+      - run: mise run lint
 
-      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
-      # BEGIN
-      # Set the project up, run the linter and run the tests.
-      # END
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            label: baseline
+          - os: ubuntu-26.04
+            label: current
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - name: Locate pnpm store
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        id: dependencies
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-${{ runner.os }}-${{ runner.arch }}-
+      - run: mise run setup
+      - name: Show cache result
+        env:
+          CACHE_HIT: ${{ steps.dependencies.outputs.cache-hit }}
+        run: printf 'Exact cache hit = %s\n' "$CACHE_HIT"
+      - name: Test (${{ matrix.label }})
+        run: mise run test
+      - name: Save test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-report-${{ matrix.os }}
+          path: reports/test-results.xml
+          retention-days: 7
+          if-no-files-found: error
+      - name: Explain failure
+        if: ${{ failure() }}
+        run: echo 'A check failed. Open the first failed step and inspect its log.'
+
+  inspect-report:
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: test-report-*
+          path: received-report
+      - name: Check both reports
+        run: |
+          test -s received-report/test-report-ubuntu-24.04/test-results.xml
+          test -s received-report/test-report-ubuntu-26.04/test-results.xml
+
+  verify:
+    name: CI result
+    needs: [lint, test]
+    if: ${{ always() }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 2
+    steps:
+      - name: Require all checks to succeed
+        env:
+          LINT_RESULT: ${{ needs.lint.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+        run: |
+          test "$LINT_RESULT" = success
+          test "$TEST_RESULT" = success
