@@ -9,9 +9,13 @@ permissions:
   contents: read
 env:
   CHECK_LABEL: training
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   lint:
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -30,7 +34,7 @@ jobs:
   test:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    cache-mode: none
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -76,6 +80,7 @@ jobs:
     needs: test
     if: ${{ !cancelled() }}
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -90,5 +95,6 @@ jobs:
     name: CI result
     needs: [lint, test]
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - run: echo "All checks passed"
