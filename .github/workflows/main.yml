@@ -28,13 +28,14 @@ jobs:
       - run: mise run lint
 
   test:
-    runs-on: ubuntu-26.04
-    outputs:
-      report-name: ${{ steps.report-meta.outputs.name }}
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
     steps:
-      - name: Define report name
-        id: report-meta
-        run: echo 'name=test-report' >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
       - run: mise run setup
@@ -44,7 +45,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ steps.report-meta.outputs.name }}
+          name: test-report-${{ matrix.os }}
           path: reports/test-results.xml
           retention-days: 7
           if-no-files-found: error
@@ -59,10 +60,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: ${{ needs.test.outputs.report-name }}
+          pattern: test-report-*
           path: received-report
-      - name: Check downloaded report
-        run: test -s received-report/test-results.xml
+      - name: Check both reports
+        run: |
+          test -s received-report/test-report-ubuntu-24.04/test-results.xml
+          test -s received-report/test-report-ubuntu-26.04/test-results.xml
 
   verify:
     name: CI result
