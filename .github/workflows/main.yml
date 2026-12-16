@@ -35,6 +35,7 @@ jobs:
     name: Test (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    cache-mode: none
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -60,7 +61,6 @@ jobs:
           key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
             pnpm-${{ runner.os }}-${{ runner.arch }}-
-          cache-mode: none
 
       - run: mise run setup
 
