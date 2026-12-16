@@ -35,7 +35,6 @@ jobs:
     name: Test (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
-    cache-mode: none
     strategy:
       fail-fast: false
       max-parallel: 2
