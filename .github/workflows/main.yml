@@ -11,46 +11,43 @@ on:
 permissions:
   contents: read
 
-env:
-  CHECK_LABEL: training
-
 jobs:
-  inspect:
+  test:
+    runs-on: ubuntu-latest
+    outputs:
+      report-name: ${{ steps.report-meta.outputs.name }}
+    steps:
+      - name: Define report name
+        id: report-meta
+        run: echo 'name=test-report' >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4.4.0
+
+      - uses: jdx/mise-action@v2.4.4
+
+      - run: mise run setup
+
+      - name: Test
+        run: mise run test
+
+      - name: Save test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: ${{ steps.report-meta.outputs.name }}
+          path: reports/test-results.xml
+          retention-days: 7
+          if-no-files-found: error
+
+  inspect-report:
+    needs: test
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
-      - name: Show workflow values
-        run: |
-          printf '%s\n' "$CHECK_LABEL"
-          printf '%s\n' "$GITHUB_WORKFLOW"
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: ${{ needs.test.outputs.report-name }}
+          path: received-report
 
-      - name: Show step value
-        env:
-          CHECK_LABEL: local-step
-        run: printf '%s\n' "$CHECK_LABEL"
-
-      - name: Show workflow value again
-        run: printf '%s\n' "$CHECK_LABEL"
-
-      - name: Manual run information
-        if: ${{ github.event_name == 'workflow_dispatch' }}
-        run: echo 'This step was requested manually'
-
-      - name: Show run information
-        env:
-          LABEL: ${{ vars.CI_LABEL || 'training' }}
-          EVENT_NAME: ${{ github.event_name }}
-          WORKFLOW_NAME: ${{ github.workflow }}
-        run: printf '%s\n' "$LABEL" "$EVENT_NAME" "$WORKFLOW_NAME"
-
-      # Чтение имени репозитория через gh api с правами contents: read
-      - name: Read repository name via API
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api "repos/${{ github.repository }}" --jq '.full_name'
-
-      # Безопасный вывод заголовка PR через env и printf
-      - name: Print PR title safely
-        if: ${{ github.event_name == 'pull_request' }}
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: printf '%s\n' "$PR_TITLE"
+      - name: Check downloaded report
+        run: test -s received-report/test-results.xml
