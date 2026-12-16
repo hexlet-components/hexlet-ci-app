@@ -42,15 +42,6 @@ jobs:
           WORKFLOW_NAME: ${{ github.workflow }}
         run: printf '%s\n' "$LABEL" "$EVENT_NAME" "$WORKFLOW_NAME"
 
-      # Проверка наличия секрета только при ручном запуске (без вывода значения)
-      - name: Check training secret
-        if: ${{ github.event_name == 'workflow_dispatch' }}
-        env:
-          TRAINING_SECRET: ${{ secrets.TRAINING_SECRET }}
-        run: |
-          test -n "$TRAINING_SECRET"
-          echo 'Training secret is available'
-
       # Чтение имени репозитория через gh api с правами contents: read
       - name: Read repository name via API
         env:
