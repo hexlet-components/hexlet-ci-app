@@ -12,29 +12,47 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  inspect:
     runs-on: ubuntu-latest
-    outputs:
-      report-name: ${{ steps.report-meta.outputs.name }}
     steps:
-      - name: Define report name
-        id: report-meta
-        run: echo 'name=test-report' >> "$GITHUB_OUTPUT"
+      - name: Read repository name via API
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/${{ github.repository }}" --jq '.full_name'
 
+      - name: Print PR title safely
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE"
+
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            label: baseline
+          - os: ubuntu-26.04
+            label: current
+    steps:
       - uses: actions/checkout@v4.4.0
 
       - uses: jdx/mise-action@v2.4.4
 
       - run: mise run setup
 
-      - name: Test
+      - name: Test (${{ matrix.label }})
         run: mise run test
 
       - name: Save test report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: ${{ steps.report-meta.outputs.name }}
+          name: test-report-${{ matrix.os }}
           path: reports/test-results.xml
           retention-days: 7
           if-no-files-found: error
@@ -46,8 +64,10 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4.3.0
         with:
-          name: ${{ needs.test.outputs.report-name }}
+          pattern: test-report-*
           path: received-report
 
-      - name: Check downloaded report
-        run: test -s received-report/test-results.xml
+      - name: Check both reports
+        run: |
+          test -s received-report/test-report-ubuntu-24.04/test-results.xml
+          test -s received-report/test-report-ubuntu-26.04/test-results.xml
