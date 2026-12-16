@@ -8,7 +8,6 @@ on:
       - main
   workflow_dispatch:
 
-# 2. Ограничиваем права токена GITHUB_TOKEN на уровне воркфлоу
 permissions:
   contents: read
 
@@ -17,7 +16,7 @@ env:
 
 jobs:
   inspect:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     steps:
       - name: Show workflow values
         run: |
@@ -43,23 +42,24 @@ jobs:
           WORKFLOW_NAME: ${{ github.workflow }}
         run: printf '%s\n' "$LABEL" "$EVENT_NAME" "$WORKFLOW_NAME"
 
-      # 3. Проверка наличия секрета только при ручном запуске (без вывода значения)
+      # Проверка наличия секрета только при ручном запуске (без вывода значения)
       - name: Check training secret
         if: ${{ github.event_name == 'workflow_dispatch' }}
         env:
           TRAINING_SECRET: ${{ secrets.TRAINING_SECRET }}
-        run: test -n "$TRAINING_SECRET"
+        run: |
+          test -n "$TRAINING_SECRET"
+          echo 'Training secret is available'
 
-      # 4. Чтение имени репозитория через gh api с правами contents: read
+      # Чтение имени репозитория через gh api с правами contents: read
       - name: Read repository name via API
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api "repos/${{ github.repository }}" --jq '.full_name'
 
-      # 5. Безопасный вывод заголовка PR через env и printf (защита от инъекции команд)
+      # Безопасный вывод заголовка PR через env и printf
       - name: Print PR title safely
         if: ${{ github.event_name == 'pull_request' }}
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: printf '%s\n' "$PR_TITLE"
-
