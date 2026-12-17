@@ -1,33 +1,121 @@
-name: Node CI
+name: CI
+
+env:
+  CHECK_LABEL: "My CI Check"
 
 on:
   push:
     branches:
       - main
-  pull_request: null
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    strategy:
-      matrix:
-        node-version: [ 26.x ]
-    permissions:
-      contents: read
-
+  lint:
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - name: Print workflow variables
+        run: |
+          echo "CHECK_LABEL: $CHECK_LABEL"
+          echo "GITHUB_WORKFLOW: $GITHUB_WORKFLOW"
 
-      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
-      # BEGIN
-      # Set the project up, run the linter and run the tests.
-      # END
+      - name: Override CHECK_LABEL
+        env:
+          CHECK_LABEL: "Overridden Label"
+        run: |
+          echo "CHECK_LABEL inside override step: $CHECK_LABEL"
+
+      - name: Check original CHECK_LABEL
+        run: |
+          echo "CHECK_LABEL after override: $CHECK_LABEL"
+
+      - name: Manual workflow dispatch check
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          echo "Workflow was started manually!"
+          echo "Event: ${{ github.event_name }}"
+
+      - name: Check training secret
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TRAINING_SECRET: ${{ secrets.TRAINING_SECRET }}
+        run: test -n "$TRAINING_SECRET"
+
+      - name: Read repository name via API
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/${{ github.repository }}" --jq .full_name
+
+      - name: Print PR title safely
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE"
+
+      - name: Check CI_LABEL variable
+        env:
+          CI_LABEL: ${{ vars.CI_LABEL || 'training' }}
+        run: |
+          echo "CI_LABEL: $CI_LABEL"
+
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.6.0
+      - run: mise run setup
+      - run: mise run lint
+
+  test:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.6.0
+      - run: mise run setup
+      - run: mise run test
+
+      - name: Diagnose test failure
+        if: ${{ failure() }}
+        run: |
+          echo "TEST FAILURE DETECTED!"
+          echo "Check the test logs above for details."
+
+  verify:
+    name: CI result
+    needs: [lint, test]
+    runs-on: ubuntu-26.04
+    steps:
+      - run: echo "All checks passed"
+
+  parallel-demo:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.6.0
+      - run: mise run setup
+      - name: Test
+        id: tests
+        background: true
+        run: mise run test
+      - name: Lint
+        run: mise run lint
+      - name: Wait for tests
+        wait: tests
+
+  server-demo:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.6.0
+      - name: Start demo server
+        id: server
+        background: true
+        run: mise run serve-demo
+      - name: Wait for readiness
+        run: curl --fail --retry 60 --retry-connrefused --retry-delay 1 --max-time 2 --retry-max-time 120 http://127.0.0.1:3000/
+      - name: Check response
+        run: test "$(curl --fail --silent http://127.0.0.1:3000/)" = ready
+      - name: Stop demo server
+        cancel: server
