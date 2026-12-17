@@ -1,4 +1,9 @@
+
 name: CI
+
+env:
+  CHECK_LABEL: "My CI Check"
+
 on:
   push:
     branches:
@@ -12,6 +17,33 @@ jobs:
   lint:
     runs-on: ubuntu-26.04
     steps:
+      - name: Print workflow variables
+        run: |
+          echo "CHECK_LABEL: $CHECK_LABEL"
+          echo "GITHUB_WORKFLOW: $GITHUB_WORKFLOW"
+
+      - name: Override CHECK_LABEL
+        env:
+          CHECK_LABEL: "Overridden Label"
+        run: |
+          echo "CHECK_LABEL inside override step: $CHECK_LABEL"
+
+      - name: Check original CHECK_LABEL
+        run: |
+          echo "CHECK_LABEL after override: $CHECK_LABEL"
+
+      - name: Manual workflow dispatch check
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          echo "Workflow was started manually!"
+          echo "Event: ${{ github.event_name }}"
+
+      - name: Check CI_LABEL variable
+        env:
+          CI_LABEL: ${{ vars.CI_LABEL || 'training' }}
+        run: |
+          echo "CI_LABEL: $CI_LABEL"
+
       - uses: actions/checkout@v7.0.1
       - uses: jdx/mise-action@v5.6.0
       - run: mise run setup
@@ -24,6 +56,12 @@ jobs:
       - uses: jdx/mise-action@v5.6.0
       - run: mise run setup
       - run: mise run test
+
+      - name: Diagnose test failure
+        if: ${{ failure() }}
+        run: |
+          echo "TEST FAILURE DETECTED!"
+          echo "Check the test logs above for details."
 
   verify:
     name: CI result
